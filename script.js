@@ -13,9 +13,170 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    // Initial background render
-    ctx.fillStyle = "#09170f";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function drawSky() {
+        const skyGradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT * 0.65);
+        skyGradient.addColorStop(0, "#071318");
+        skyGradient.addColorStop(0.55, "#0e2620");
+        skyGradient.addColorStop(1, "#183d2c");
+        ctx.fillStyle = skyGradient;
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    console.log("ForestSignal 2D canvas initialized:", canvas.width, "x", canvas.height);
+        // Subtle stars
+        const stars = [
+            [80, 45, 1.5], [160, 80, 1], [240, 35, 1.5], [330, 70, 1],
+            [450, 40, 1.2], [530, 90, 1], [610, 50, 1.5], [720, 75, 1.2]
+        ];
+        ctx.fillStyle = "rgba(232, 245, 233, 0.65)";
+        for (const [x, y, r] of stars) {
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Soft glowing moon
+        const moonX = 670;
+        const moonY = 85;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 65);
+        moonGlow.addColorStop(0, "rgba(255, 248, 220, 0.9)");
+        moonGlow.addColorStop(0.35, "rgba(255, 248, 220, 0.25)");
+        moonGlow.addColorStop(1, "rgba(255, 248, 220, 0)");
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 65, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff8dc";
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function drawDistantHillsAndTrees() {
+        // Distant misty ridge
+        ctx.fillStyle = "#112c20";
+        ctx.beginPath();
+        ctx.moveTo(0, 290);
+        ctx.quadraticCurveTo(180, 230, 380, 275);
+        ctx.quadraticCurveTo(600, 315, 800, 250);
+        ctx.lineTo(800, CANVAS_HEIGHT);
+        ctx.lineTo(0, CANVAS_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ground base
+        const groundGradient = ctx.createLinearGradient(0, 280, 0, CANVAS_HEIGHT);
+        groundGradient.addColorStop(0, "#173824");
+        groundGradient.addColorStop(1, "#0c2014");
+        ctx.fillStyle = groundGradient;
+        ctx.fillRect(0, 285, CANVAS_WIDTH, CANVAS_HEIGHT - 285);
+    }
+
+    function drawPath() {
+        // Winding forest path
+        ctx.fillStyle = "#3b2f24";
+        ctx.beginPath();
+        ctx.moveTo(350, 285);
+        ctx.bezierCurveTo(320, 340, 470, 380, 430, 500);
+        ctx.lineTo(540, 500);
+        ctx.bezierCurveTo(560, 375, 390, 340, 395, 285);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle path highlights
+        ctx.strokeStyle = "rgba(161, 136, 127, 0.25)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(372, 290);
+        ctx.bezierCurveTo(348, 342, 505, 380, 480, 495);
+        ctx.stroke();
+    }
+
+    function drawPineTree(x, y, scale) {
+        const trunkW = 14 * scale;
+        const trunkH = 42 * scale;
+
+        // Trunk
+        ctx.fillStyle = "#3e2723";
+        ctx.fillRect(x - trunkW / 2, y - trunkH, trunkW, trunkH);
+
+        // Layered pine foliage
+        const layers = [
+            { offsetY: 32, width: 70, height: 55, color: "#1b4d2e" },
+            { offsetY: 65, width: 58, height: 50, color: "#23613b" },
+            { offsetY: 95, width: 44, height: 44, color: "#2c7749" }
+        ];
+
+        for (const layer of layers) {
+            ctx.fillStyle = layer.color;
+            ctx.beginPath();
+            ctx.moveTo(x, y - (layer.offsetY + layer.height) * scale);
+            ctx.lineTo(x - (layer.width / 2) * scale, y - layer.offsetY * scale);
+            ctx.lineTo(x + (layer.width / 2) * scale, y - layer.offsetY * scale);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+
+    function drawNaturalElements() {
+        // Bushes
+        const bushes = [
+            [110, 440, 26], [140, 448, 20],
+            [660, 435, 28], [695, 445, 22],
+            [270, 340, 18], [560, 355, 20]
+        ];
+        for (const [x, y, r] of bushes) {
+            ctx.fillStyle = "#1f5132";
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Rocks along the path
+        const rocks = [
+            [335, 390, 14, 9], [525, 430, 18, 11], [415, 465, 12, 8]
+        ];
+        ctx.fillStyle = "#546e7a";
+        for (const [x, y, rx, ry] of rocks) {
+            ctx.beginPath();
+            ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Glowing fireflies
+        const fireflies = [
+            [180, 260], [290, 310], [490, 270], [610, 330], [720, 290], [120, 370]
+        ];
+        for (const [x, y] of fireflies) {
+            const glow = ctx.createRadialGradient(x, y, 1, x, y, 10);
+            glow.addColorStop(0, "rgba(255, 235, 120, 0.95)");
+            glow.addColorStop(1, "rgba(255, 235, 120, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function drawForestBackground() {
+        drawSky();
+        drawDistantHillsAndTrees();
+        drawPath();
+
+        // Background & foreground trees
+        drawPineTree(75, 325, 0.85);
+        drawPineTree(165, 315, 0.75);
+        drawPineTree(255, 305, 0.65);
+        drawPineTree(545, 310, 0.7);
+        drawPineTree(645, 325, 0.85);
+        drawPineTree(740, 335, 0.95);
+
+        drawPineTree(55, 455, 1.25);
+        drawPineTree(205, 430, 1.1);
+        drawPineTree(620, 445, 1.15);
+        drawPineTree(750, 470, 1.3);
+
+        drawNaturalElements();
+    }
+
+    drawForestBackground();
 });
