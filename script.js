@@ -342,6 +342,58 @@ document.addEventListener("DOMContentLoaded", () => {
         radius: 22
     };
 
+    // Interactive environmental switches (ancient forest rune stones)
+    const envSwitches = [
+        { x: 150, y: 390, radius: 14, activated: false },
+        { x: 640, y: 380, radius: 14, activated: false }
+    ];
+
+    function resetSwitches() {
+        for (const sw of envSwitches) {
+            sw.activated = false;
+        }
+    }
+
+    function areAllSwitchesActivated() {
+        return envSwitches.every((sw) => sw.activated);
+    }
+
+    function updateAndDrawSwitches() {
+        for (const sw of envSwitches) {
+            const dist = Math.hypot(sw.x - player.x, sw.y - player.y);
+            if (!sw.activated && dist <= sw.radius + 16) {
+                sw.activated = true;
+            }
+
+            // Draw switch pedestal
+            ctx.save();
+            ctx.fillStyle = sw.activated ? "#00e676" : "#546e7a";
+            ctx.strokeStyle = sw.activated ? "#b9f6ca" : "#90a4ae";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner rune glow when activated
+            if (sw.activated) {
+                const glow = ctx.createRadialGradient(sw.x, sw.y, 2, sw.x, sw.y, 24);
+                glow.addColorStop(0, "rgba(0, 230, 118, 0.8)");
+                glow.addColorStop(1, "rgba(0, 230, 118, 0)");
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, 24, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = sw.activated ? "#b9f6ca" : "#cfd8dc";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(sw.activated ? "ACTIVE" : "SWITCH", sw.x, sw.y - 18);
+            ctx.restore();
+        }
+    }
+
     function randomizeDestination() {
         let attempts = 0;
         do {
@@ -546,8 +598,8 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.stroke();
         }
 
-        // Player reached the destination
-        if (dist <= destination.radius + 14) {
+        // Player reached the destination (only if all environmental switches are activated)
+        if (dist <= destination.radius + 14 && areAllSwitchesActivated()) {
             score += 100;
             if (scoreEl) scoreEl.textContent = score;
             reachedMessageTimer = 90;
@@ -556,6 +608,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 introTimer = 300;
             }
             signals.length = 0;
+            resetSwitches();
             randomizeDestination();
             spawnSignal();
         }
@@ -634,6 +687,7 @@ document.addEventListener("DOMContentLoaded", () => {
             player.x = 455;
             player.y = 420;
             signals.length = 0;
+            resetSwitches();
             randomizeDestination();
             spawnSignal();
             isPaused = false;
@@ -645,6 +699,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         drawForestBackground();
         drawLevel2Obstacles();
+        updateAndDrawSwitches();
         const detectedCount = detectSignals();
         drawSignals();
         drawDetectionIndicators(detectedCount);
