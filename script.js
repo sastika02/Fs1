@@ -726,6 +726,7 @@ document.addEventListener("DOMContentLoaded", () => {
             timeRemaining = ROUND_TIME;
             gameState = "playing";
             loseReason = "";
+            reachedMessageTimer = 0;
             introTimer = 360;
             if (scoreEl) scoreEl.textContent = score;
             if (timerEl) timerEl.textContent = `${timeRemaining}s`;
