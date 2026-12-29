@@ -273,6 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const signalStatusEl = document.getElementById("signalStatus");
     const signals = [];
     const MAX_SIGNALS = 5;
+    const DETECTION_RADIUS = 90;
     const SIGNAL_COLORS = ["#64ffda", "#ffd54f", "#80d8ff", "#b388ff"];
 
     function spawnSignal() {
@@ -287,11 +288,66 @@ document.addEventListener("DOMContentLoaded", () => {
             y,
             radius: 10,
             pulsePhase: Math.random() * Math.PI * 2,
-            color
+            color,
+            detected: false
         });
+    }
+
+    function detectSignals() {
+        let detectedCount = 0;
+
+        for (const signal of signals) {
+            const dist = Math.hypot(signal.x - player.x, signal.y - player.y);
+            signal.detected = dist <= DETECTION_RADIUS;
+            if (signal.detected) {
+                detectedCount++;
+            }
+        }
 
         if (signalStatusEl) {
-            signalStatusEl.textContent = `Active (${signals.length})`;
+            if (detectedCount > 0) {
+                signalStatusEl.textContent = `Detected (${detectedCount})`;
+            } else if (signals.length > 0) {
+                signalStatusEl.textContent = `Active (${signals.length})`;
+            } else {
+                signalStatusEl.textContent = "Scanning...";
+            }
+        }
+
+        return detectedCount;
+    }
+
+    function drawDetectionIndicators(detectedCount) {
+        // Subtle detection radar ring around the player
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = detectedCount > 0
+            ? "rgba(100, 255, 218, 0.75)"
+            : "rgba(200, 230, 201, 0.25)";
+        ctx.lineWidth = detectedCount > 0 ? 2 : 1.5;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, DETECTION_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Connection beam & indicator for each detected signal
+        for (const signal of signals) {
+            if (!signal.detected) continue;
+
+            ctx.save();
+            ctx.strokeStyle = signal.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(player.x + 13, player.y + 2);
+            ctx.lineTo(signal.x, signal.y);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = signal.color;
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("DETECTED", signal.x, signal.y - 26);
         }
     }
 
@@ -340,7 +396,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function gameLoop() {
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         drawForestBackground();
+        const detectedCount = detectSignals();
         drawSignals();
+        drawDetectionIndicators(detectedCount);
         updatePlayer();
         drawPlayer();
         requestAnimationFrame(gameLoop);
