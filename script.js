@@ -344,8 +344,11 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentLevel = 1;
     let lanternEnergy = 100;
     const MAX_ENERGY = 100;
+    const WIN_SCORE = 400;
     const ROUND_TIME = 60;
     let timeRemaining = ROUND_TIME;
+    let gameState = "playing"; // "playing" | "won" | "lost"
+    let loseReason = "";
     let isPaused = false;
     let reachedMessageTimer = 0;
     let introTimer = 360; // ~6 seconds at 60fps
@@ -622,6 +625,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (scoreEl) scoreEl.textContent = score;
             if (timerEl) timerEl.textContent = `${timeRemaining}s`;
             reachedMessageTimer = 90;
+
+            if (score >= WIN_SCORE) {
+                gameState = "won";
+                return;
+            }
+
             if (currentLevel === 1 && score >= 200) {
                 currentLevel = 2;
                 introTimer = 300;
@@ -685,9 +694,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Countdown timer tick (1 second)
     setInterval(() => {
-        if (!isPaused && timeRemaining > 0 && (currentLevel < 2 || lanternEnergy > 0)) {
+        if (gameState === "playing" && !isPaused && timeRemaining > 0) {
             timeRemaining--;
             if (timerEl) timerEl.textContent = `${timeRemaining}s`;
+            if (timeRemaining <= 0) {
+                gameState = "lost";
+                loseReason = "Time's Up!";
+            }
         }
     }, 1000);
 
@@ -711,6 +724,8 @@ document.addEventListener("DOMContentLoaded", () => {
             currentLevel = 1;
             lanternEnergy = MAX_ENERGY;
             timeRemaining = ROUND_TIME;
+            gameState = "playing";
+            loseReason = "";
             introTimer = 360;
             if (scoreEl) scoreEl.textContent = score;
             if (timerEl) timerEl.textContent = `${timeRemaining}s`;
@@ -736,19 +751,46 @@ document.addEventListener("DOMContentLoaded", () => {
         drawDetectionIndicators(detectedCount);
         checkDestination();
         drawLevel1HUD();
-        if (!isPaused && timeRemaining > 0 && (currentLevel < 2 || lanternEnergy > 0)) {
+        if (gameState === "playing" && !isPaused) {
             updatePlayer();
+            if (currentLevel >= 2 && lanternEnergy <= 0) {
+                gameState = "lost";
+                loseReason = "Lantern Energy Depleted!";
+            }
         }
-        if (timeRemaining <= 0) {
-            ctx.fillStyle = "rgba(255, 82, 82, 0.95)";
-            ctx.font = "bold 20px sans-serif";
+
+        if (gameState === "won") {
+            ctx.save();
+            ctx.fillStyle = "rgba(11, 29, 19, 0.85)";
+            ctx.fillRect(140, 175, 520, 130);
+            ctx.strokeStyle = "#00e676";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(140, 175, 520, 130);
+
+            ctx.fillStyle = "#00e676";
+            ctx.font = "bold 24px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText(`Time's Up! Final Score: ${score} — Press Reset`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
-        } else if (currentLevel >= 2 && lanternEnergy <= 0) {
-            ctx.fillStyle = "rgba(255, 82, 82, 0.95)";
-            ctx.font = "bold 20px sans-serif";
+            ctx.fillText("You Escaped the Forest!", CANVAS_WIDTH / 2, 222);
+            ctx.fillStyle = "#e8f5e9";
+            ctx.font = "16px sans-serif";
+            ctx.fillText(`Final Score: ${score} — Press Reset to Play Again`, CANVAS_WIDTH / 2, 260);
+            ctx.restore();
+        } else if (gameState === "lost") {
+            ctx.save();
+            ctx.fillStyle = "rgba(25, 10, 10, 0.85)";
+            ctx.fillRect(140, 175, 520, 130);
+            ctx.strokeStyle = "#ff5252";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(140, 175, 520, 130);
+
+            ctx.fillStyle = "#ff5252";
+            ctx.font = "bold 24px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText("Lantern Energy Depleted! Press Reset", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+            ctx.fillText(`Game Over! ${loseReason}`, CANVAS_WIDTH / 2, 222);
+            ctx.fillStyle = "#e8f5e9";
+            ctx.font = "16px sans-serif";
+            ctx.fillText(`Final Score: ${score} — Press Reset to Try Again`, CANVAS_WIDTH / 2, 260);
+            ctx.restore();
         }
         drawPlayer();
         requestAnimationFrame(gameLoop);
