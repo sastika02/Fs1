@@ -243,6 +243,36 @@ document.addEventListener("DOMContentLoaded", () => {
         keys[e.key.toLowerCase()] = false;
     });
 
+    // Collidable forest obstacles (tree trunks & rocks)
+    const obstacles = [
+        // Background & foreground tree trunks
+        { x: 75, y: 325, radius: 14 },
+        { x: 165, y: 315, radius: 12 },
+        { x: 255, y: 305, radius: 10 },
+        { x: 545, y: 310, radius: 11 },
+        { x: 645, y: 325, radius: 14 },
+        { x: 740, y: 335, radius: 15 },
+        { x: 55, y: 455, radius: 18 },
+        { x: 205, y: 430, radius: 16 },
+        { x: 620, y: 445, radius: 17 },
+        { x: 750, y: 470, radius: 19 },
+        // Rocks along the path
+        { x: 335, y: 390, radius: 14 },
+        { x: 525, y: 430, radius: 18 },
+        { x: 415, y: 465, radius: 12 }
+    ];
+
+    function isCollidingWithObstacles(x, y) {
+        const playerRadius = 12;
+        for (const obs of obstacles) {
+            const dist = Math.hypot(x - obs.x, y - obs.y);
+            if (dist < playerRadius + obs.radius) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function updatePlayer() {
         let dx = 0;
         let dy = 0;
@@ -259,14 +289,20 @@ document.addEventListener("DOMContentLoaded", () => {
             dy *= factor;
         }
 
-        player.x += dx * player.speed;
-        player.y += dy * player.speed;
-
-        // Keep player within canvas bounds
         const halfW = player.width / 2;
         const halfH = player.height / 2;
-        player.x = Math.max(halfW, Math.min(CANVAS_WIDTH - halfW, player.x));
-        player.y = Math.max(halfH, Math.min(CANVAS_HEIGHT - halfH, player.y));
+
+        // Check X-axis movement independently for smooth sliding
+        const nextX = Math.max(halfW, Math.min(CANVAS_WIDTH - halfW, player.x + dx * player.speed));
+        if (!isCollidingWithObstacles(nextX, player.y)) {
+            player.x = nextX;
+        }
+
+        // Check Y-axis movement independently for smooth sliding
+        const nextY = Math.max(halfH, Math.min(CANVAS_HEIGHT - halfH, player.y + dy * player.speed));
+        if (!isCollidingWithObstacles(player.x, nextY)) {
+            player.y = nextY;
+        }
     }
 
     // Mysterious forest signal system & destination
