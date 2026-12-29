@@ -232,6 +232,50 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.fillRect(lanternX - 3, lanternY - 4, 6, 8);
     }
 
-    drawForestBackground();
-    drawPlayer();
+    // Keyboard input state
+    const keys = {};
+
+    window.addEventListener("keydown", (e) => {
+        keys[e.key.toLowerCase()] = true;
+    });
+
+    window.addEventListener("keyup", (e) => {
+        keys[e.key.toLowerCase()] = false;
+    });
+
+    function updatePlayer() {
+        let dx = 0;
+        let dy = 0;
+
+        if (keys["arrowup"] || keys["w"]) dy -= 1;
+        if (keys["arrowdown"] || keys["s"]) dy += 1;
+        if (keys["arrowleft"] || keys["a"]) dx -= 1;
+        if (keys["arrowright"] || keys["d"]) dx += 1;
+
+        // Normalize diagonal movement
+        if (dx !== 0 && dy !== 0) {
+            const factor = Math.SQRT1_2;
+            dx *= factor;
+            dy *= factor;
+        }
+
+        player.x += dx * player.speed;
+        player.y += dy * player.speed;
+
+        // Keep player within canvas bounds
+        const halfW = player.width / 2;
+        const halfH = player.height / 2;
+        player.x = Math.max(halfW, Math.min(CANVAS_WIDTH - halfW, player.x));
+        player.y = Math.max(halfH, Math.min(CANVAS_HEIGHT - halfH, player.y));
+    }
+
+    function gameLoop() {
+        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        drawForestBackground();
+        updatePlayer();
+        drawPlayer();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
 });
