@@ -314,11 +314,20 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!isCollidingWithObstacles(player.x, nextY)) {
             player.y = nextY;
         }
+
+        // Track resource usage in Level 2+ while moving
+        if (currentLevel >= 2 && (dx !== 0 || dy !== 0)) {
+            lanternEnergy = Math.max(0, lanternEnergy - 0.08);
+        }
+        if (energyEl) {
+            energyEl.textContent = `${Math.ceil(lanternEnergy)}%`;
+        }
     }
 
     // Mysterious forest signal system & destination
     const signalStatusEl = document.getElementById("signalStatus");
     const scoreEl = document.getElementById("score");
+    const energyEl = document.getElementById("energy");
     const startBtn = document.getElementById("startBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const resetBtn = document.getElementById("resetBtn");
@@ -332,6 +341,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let score = 0;
     let currentLevel = 1;
+    let lanternEnergy = 100;
+    const MAX_ENERGY = 100;
     let isPaused = false;
     let reachedMessageTimer = 0;
     let introTimer = 360; // ~6 seconds at 60fps
@@ -363,6 +374,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const dist = Math.hypot(sw.x - player.x, sw.y - player.y);
             if (!sw.activated && dist <= sw.radius + 16) {
                 sw.activated = true;
+                if (currentLevel >= 2) {
+                    lanternEnergy = Math.min(MAX_ENERGY, lanternEnergy + 25);
+                }
             }
 
             // Draw switch pedestal
@@ -682,8 +696,10 @@ document.addEventListener("DOMContentLoaded", () => {
         resetBtn.addEventListener("click", () => {
             score = 0;
             currentLevel = 1;
+            lanternEnergy = MAX_ENERGY;
             introTimer = 360;
             if (scoreEl) scoreEl.textContent = score;
+            if (energyEl) energyEl.textContent = "100%";
             player.x = 455;
             player.y = 420;
             signals.length = 0;
@@ -705,8 +721,14 @@ document.addEventListener("DOMContentLoaded", () => {
         drawDetectionIndicators(detectedCount);
         checkDestination();
         drawLevel1HUD();
-        if (!isPaused) {
+        if (!isPaused && (currentLevel < 2 || lanternEnergy > 0)) {
             updatePlayer();
+        }
+        if (currentLevel >= 2 && lanternEnergy <= 0) {
+            ctx.fillStyle = "rgba(255, 82, 82, 0.95)";
+            ctx.font = "bold 20px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Lantern Energy Depleted! Press Reset", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
         }
         drawPlayer();
         requestAnimationFrame(gameLoop);
