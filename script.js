@@ -327,6 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Mysterious forest signal system & destination
     const signalStatusEl = document.getElementById("signalStatus");
     const scoreEl = document.getElementById("score");
+    const timerEl = document.getElementById("timer");
     const energyEl = document.getElementById("energy");
     const startBtn = document.getElementById("startBtn");
     const pauseBtn = document.getElementById("pauseBtn");
@@ -343,6 +344,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentLevel = 1;
     let lanternEnergy = 100;
     const MAX_ENERGY = 100;
+    const ROUND_TIME = 60;
+    let timeRemaining = ROUND_TIME;
     let isPaused = false;
     let reachedMessageTimer = 0;
     let introTimer = 360; // ~6 seconds at 60fps
@@ -615,7 +618,9 @@ document.addEventListener("DOMContentLoaded", () => {
         // Player reached the destination (only if all environmental switches are activated)
         if (dist <= destination.radius + 14 && areAllSwitchesActivated()) {
             score += 100;
+            timeRemaining += 15;
             if (scoreEl) scoreEl.textContent = score;
+            if (timerEl) timerEl.textContent = `${timeRemaining}s`;
             reachedMessageTimer = 90;
             if (currentLevel === 1 && score >= 200) {
                 currentLevel = 2;
@@ -678,6 +683,14 @@ document.addEventListener("DOMContentLoaded", () => {
     spawnSignal();
     setInterval(spawnSignal, 3000);
 
+    // Countdown timer tick (1 second)
+    setInterval(() => {
+        if (!isPaused && timeRemaining > 0 && (currentLevel < 2 || lanternEnergy > 0)) {
+            timeRemaining--;
+            if (timerEl) timerEl.textContent = `${timeRemaining}s`;
+        }
+    }, 1000);
+
     // Control buttons
     if (startBtn) {
         startBtn.addEventListener("click", () => {
@@ -697,8 +710,10 @@ document.addEventListener("DOMContentLoaded", () => {
             score = 0;
             currentLevel = 1;
             lanternEnergy = MAX_ENERGY;
+            timeRemaining = ROUND_TIME;
             introTimer = 360;
             if (scoreEl) scoreEl.textContent = score;
+            if (timerEl) timerEl.textContent = `${timeRemaining}s`;
             if (energyEl) energyEl.textContent = "100%";
             player.x = 455;
             player.y = 420;
@@ -721,10 +736,15 @@ document.addEventListener("DOMContentLoaded", () => {
         drawDetectionIndicators(detectedCount);
         checkDestination();
         drawLevel1HUD();
-        if (!isPaused && (currentLevel < 2 || lanternEnergy > 0)) {
+        if (!isPaused && timeRemaining > 0 && (currentLevel < 2 || lanternEnergy > 0)) {
             updatePlayer();
         }
-        if (currentLevel >= 2 && lanternEnergy <= 0) {
+        if (timeRemaining <= 0) {
+            ctx.fillStyle = "rgba(255, 82, 82, 0.95)";
+            ctx.font = "bold 20px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`Time's Up! Final Score: ${score} — Press Reset`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+        } else if (currentLevel >= 2 && lanternEnergy <= 0) {
             ctx.fillStyle = "rgba(255, 82, 82, 0.95)";
             ctx.font = "bold 20px sans-serif";
             ctx.textAlign = "center";
