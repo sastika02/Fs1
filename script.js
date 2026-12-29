@@ -489,7 +489,7 @@ document.addEventListener("DOMContentLoaded", () => {
     randomizeDestination();
 
     function spawnSignal() {
-        if (signals.length >= MAX_SIGNALS) return;
+        if (gameState !== "playing" || isPaused || signals.length >= MAX_SIGNALS) return;
 
         const x = 60 + Math.random() * (CANVAS_WIDTH - 120);
         const y = 290 + Math.random() * (CANVAS_HEIGHT - 340);
