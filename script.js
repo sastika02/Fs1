@@ -178,5 +178,60 @@ document.addEventListener("DOMContentLoaded", () => {
         drawNaturalElements();
     }
 
+    // Player character state & initial position inside the forest
+    const player = {
+        x: 455,
+        y: 420,
+        width: 28,
+        height: 42,
+        speed: 4
+    };
+
+    function drawPlayer() {
+        const { x, y } = player;
+
+        // Soft shadow on the forest path
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(x, y + 20, 14, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cloak / body
+        ctx.fillStyle = "#2e7d32";
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y + 16);
+        ctx.lineTo(x + 12, y + 16);
+        ctx.lineTo(x + 8, y - 6);
+        ctx.lineTo(x - 8, y - 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Head / hood
+        ctx.fillStyle = "#ffe0b2";
+        ctx.beginPath();
+        ctx.arc(x, y - 14, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#1b5e20";
+        ctx.beginPath();
+        ctx.arc(x, y - 15, 10, Math.PI, 0);
+        ctx.fill();
+
+        // Signal lantern held by the player
+        const lanternX = x + 13;
+        const lanternY = y + 2;
+        const lanternGlow = ctx.createRadialGradient(lanternX, lanternY, 2, lanternX, lanternY, 18);
+        lanternGlow.addColorStop(0, "rgba(255, 213, 79, 0.95)");
+        lanternGlow.addColorStop(1, "rgba(255, 213, 79, 0)");
+        ctx.fillStyle = lanternGlow;
+        ctx.beginPath();
+        ctx.arc(lanternX, lanternY, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffd54f";
+        ctx.fillRect(lanternX - 3, lanternY - 4, 6, 8);
+    }
+
     drawForestBackground();
+    drawPlayer();
 });
