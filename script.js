@@ -269,9 +269,78 @@ document.addEventListener("DOMContentLoaded", () => {
         player.y = Math.max(halfH, Math.min(CANVAS_HEIGHT - halfH, player.y));
     }
 
+    // Mysterious forest signal system
+    const signalStatusEl = document.getElementById("signalStatus");
+    const signals = [];
+    const MAX_SIGNALS = 5;
+    const SIGNAL_COLORS = ["#64ffda", "#ffd54f", "#80d8ff", "#b388ff"];
+
+    function spawnSignal() {
+        if (signals.length >= MAX_SIGNALS) return;
+
+        const x = 60 + Math.random() * (CANVAS_WIDTH - 120);
+        const y = 290 + Math.random() * (CANVAS_HEIGHT - 340);
+        const color = SIGNAL_COLORS[Math.floor(Math.random() * SIGNAL_COLORS.length)];
+
+        signals.push({
+            x,
+            y,
+            radius: 10,
+            pulsePhase: Math.random() * Math.PI * 2,
+            color
+        });
+
+        if (signalStatusEl) {
+            signalStatusEl.textContent = `Active (${signals.length})`;
+        }
+    }
+
+    function drawSignals() {
+        for (const signal of signals) {
+            signal.pulsePhase += 0.06;
+            const pulse = Math.sin(signal.pulsePhase) * 6;
+            const outerRadius = 18 + pulse;
+
+            // Outer mysterious aura
+            const aura = ctx.createRadialGradient(
+                signal.x,
+                signal.y,
+                2,
+                signal.x,
+                signal.y,
+                outerRadius + 10
+            );
+            aura.addColorStop(0, signal.color);
+            aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(signal.x, signal.y, outerRadius + 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pulsing ring
+            ctx.strokeStyle = signal.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(signal.x, signal.y, outerRadius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Core orb
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(signal.x, signal.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // Spawn initial signal and generate new ones periodically
+    spawnSignal();
+    setInterval(spawnSignal, 3000);
+
     function gameLoop() {
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         drawForestBackground();
+        drawSignals();
         updatePlayer();
         drawPlayer();
         requestAnimationFrame(gameLoop);
