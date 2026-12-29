@@ -318,8 +318,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const SIGNAL_COLORS = ["#64ffda", "#ffd54f", "#80d8ff", "#b388ff"];
 
     let score = 0;
+    let currentLevel = 1;
     let isPaused = false;
     let reachedMessageTimer = 0;
+    let introTimer = 360; // ~6 seconds at 60fps
 
     const destination = {
         x: 680,
@@ -328,8 +330,50 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     function randomizeDestination() {
-        destination.x = 80 + Math.random() * (CANVAS_WIDTH - 160);
-        destination.y = 300 + Math.random() * (CANVAS_HEIGHT - 350);
+        let attempts = 0;
+        do {
+            destination.x = 80 + Math.random() * (CANVAS_WIDTH - 160);
+            destination.y = 300 + Math.random() * (CANVAS_HEIGHT - 350);
+            attempts++;
+        } while (isCollidingWithObstacles(destination.x, destination.y) && attempts < 20);
+    }
+
+    function drawLevel1HUD() {
+        // Compact level & objective bar at top-left
+        ctx.save();
+        ctx.fillStyle = "rgba(11, 29, 19, 0.78)";
+        ctx.strokeStyle = "#3c734f";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(14, 14, 340, 34);
+        ctx.strokeRect(14, 14, 340, 34);
+
+        ctx.fillStyle = "#a5d6a7";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`Level ${currentLevel}: Follow the signal arrow to the beacon`, 24, 35);
+        ctx.restore();
+
+        // Guided intro banner at the start of Level 1
+        if (introTimer > 0) {
+            introTimer--;
+            ctx.save();
+            ctx.fillStyle = "rgba(11, 29, 19, 0.88)";
+            ctx.strokeStyle = "#ffd54f";
+            ctx.lineWidth = 2;
+            ctx.fillRect(120, 75, 560, 95);
+            ctx.strokeRect(120, 75, 560, 95);
+
+            ctx.fillStyle = "#ffd54f";
+            ctx.font = "bold 16px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Level 1: The Forest Signal", CANVAS_WIDTH / 2, 102);
+
+            ctx.fillStyle = "#e8f5e9";
+            ctx.font = "13px sans-serif";
+            ctx.fillText("1. Move with WASD or Arrow Keys (avoid trees & rocks).", CANVAS_WIDTH / 2, 127);
+            ctx.fillText("2. Approach a pulsing signal to reveal its golden guide arrow.", CANVAS_WIDTH / 2, 147);
+            ctx.restore();
+        }
     }
 
     randomizeDestination();
@@ -541,6 +585,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (resetBtn) {
         resetBtn.addEventListener("click", () => {
             score = 0;
+            currentLevel = 1;
+            introTimer = 360;
             if (scoreEl) scoreEl.textContent = score;
             player.x = 455;
             player.y = 420;
@@ -559,6 +605,7 @@ document.addEventListener("DOMContentLoaded", () => {
         drawSignals();
         drawDetectionIndicators(detectedCount);
         checkDestination();
+        drawLevel1HUD();
         if (!isPaused) {
             updatePlayer();
         }
