@@ -262,9 +262,20 @@ document.addEventListener("DOMContentLoaded", () => {
         { x: 415, y: 465, radius: 12 }
     ];
 
+    const level2Obstacles = [
+        { x: 280, y: 380, radius: 16 },
+        { x: 460, y: 340, radius: 15 },
+        { x: 585, y: 395, radius: 17 },
+        { x: 365, y: 435, radius: 14 }
+    ];
+
+    function getActiveObstacles() {
+        return currentLevel >= 2 ? obstacles.concat(level2Obstacles) : obstacles;
+    }
+
     function isCollidingWithObstacles(x, y) {
         const playerRadius = 12;
-        for (const obs of obstacles) {
+        for (const obs of getActiveObstacles()) {
             const dist = Math.hypot(x - obs.x, y - obs.y);
             if (dist < playerRadius + obs.radius) {
                 return true;
@@ -314,7 +325,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const signals = [];
     const MAX_SIGNALS = 5;
-    const DETECTION_RADIUS = 90;
+    function getDetectionRadius() {
+        return currentLevel >= 2 ? 65 : 90;
+    }
     const SIGNAL_COLORS = ["#64ffda", "#ffd54f", "#80d8ff", "#b388ff"];
 
     let score = 0;
@@ -338,22 +351,38 @@ document.addEventListener("DOMContentLoaded", () => {
         } while (isCollidingWithObstacles(destination.x, destination.y) && attempts < 20);
     }
 
+    function drawLevel2Obstacles() {
+        if (currentLevel < 2) return;
+        ctx.fillStyle = "#37474f";
+        ctx.strokeStyle = "#78909c";
+        ctx.lineWidth = 1.5;
+        for (const obs of level2Obstacles) {
+            ctx.beginPath();
+            ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+    }
+
     function drawLevel1HUD() {
         // Compact level & objective bar at top-left
         ctx.save();
         ctx.fillStyle = "rgba(11, 29, 19, 0.78)";
-        ctx.strokeStyle = "#3c734f";
+        ctx.strokeStyle = currentLevel >= 2 ? "#ffd54f" : "#3c734f";
         ctx.lineWidth = 1.5;
-        ctx.fillRect(14, 14, 340, 34);
-        ctx.strokeRect(14, 14, 340, 34);
+        ctx.fillRect(14, 14, 360, 34);
+        ctx.strokeRect(14, 14, 360, 34);
 
-        ctx.fillStyle = "#a5d6a7";
+        ctx.fillStyle = currentLevel >= 2 ? "#ffd54f" : "#a5d6a7";
         ctx.font = "bold 13px sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(`Level ${currentLevel}: Follow the signal arrow to the beacon`, 24, 35);
+        const hudText = currentLevel >= 2
+            ? `Level ${currentLevel}: Deep Forest — Tighter radar & extra obstacles`
+            : `Level ${currentLevel}: Follow the signal arrow to the beacon`;
+        ctx.fillText(hudText, 24, 35);
         ctx.restore();
 
-        // Guided intro banner at the start of Level 1
+        // Guided intro banner at the start of each level
         if (introTimer > 0) {
             introTimer--;
             ctx.save();
@@ -366,12 +395,21 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.fillStyle = "#ffd54f";
             ctx.font = "bold 16px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText("Level 1: The Forest Signal", CANVAS_WIDTH / 2, 102);
+            ctx.fillText(
+                currentLevel >= 2 ? "Level 2: Deep Forest Challenge" : "Level 1: The Forest Signal",
+                CANVAS_WIDTH / 2,
+                102
+            );
 
             ctx.fillStyle = "#e8f5e9";
             ctx.font = "13px sans-serif";
-            ctx.fillText("1. Move with WASD or Arrow Keys (avoid trees & rocks).", CANVAS_WIDTH / 2, 127);
-            ctx.fillText("2. Approach a pulsing signal to reveal its golden guide arrow.", CANVAS_WIDTH / 2, 147);
+            if (currentLevel >= 2) {
+                ctx.fillText("Detection radar is smaller and new boulders block the paths!", CANVAS_WIDTH / 2, 127);
+                ctx.fillText("Navigate carefully and follow the golden signal arrows.", CANVAS_WIDTH / 2, 147);
+            } else {
+                ctx.fillText("1. Move with WASD or Arrow Keys (avoid trees & rocks).", CANVAS_WIDTH / 2, 127);
+                ctx.fillText("2. Approach a pulsing signal to reveal its golden guide arrow.", CANVAS_WIDTH / 2, 147);
+            }
             ctx.restore();
         }
     }
@@ -397,10 +435,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function detectSignals() {
         let detectedCount = 0;
+        const radius = getDetectionRadius();
 
         for (const signal of signals) {
             const dist = Math.hypot(signal.x - player.x, signal.y - player.y);
-            signal.detected = dist <= DETECTION_RADIUS;
+            signal.detected = dist <= radius;
             if (signal.detected) {
                 detectedCount++;
             }
@@ -428,7 +467,7 @@ document.addEventListener("DOMContentLoaded", () => {
             : "rgba(200, 230, 201, 0.25)";
         ctx.lineWidth = detectedCount > 0 ? 2 : 1.5;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, DETECTION_RADIUS, 0, Math.PI * 2);
+        ctx.arc(player.x, player.y, getDetectionRadius(), 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
@@ -484,7 +523,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dist = Math.hypot(destination.x - player.x, destination.y - player.y);
 
         // Reveal destination beacon when player gets close
-        if (dist <= DETECTION_RADIUS * 1.2) {
+        if (dist <= getDetectionRadius() * 1.2) {
             const beaconGlow = ctx.createRadialGradient(
                 destination.x,
                 destination.y,
@@ -512,6 +551,10 @@ document.addEventListener("DOMContentLoaded", () => {
             score += 100;
             if (scoreEl) scoreEl.textContent = score;
             reachedMessageTimer = 90;
+            if (currentLevel === 1 && score >= 200) {
+                currentLevel = 2;
+                introTimer = 300;
+            }
             signals.length = 0;
             randomizeDestination();
             spawnSignal();
@@ -601,6 +644,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function gameLoop() {
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         drawForestBackground();
+        drawLevel2Obstacles();
         const detectedCount = detectSignals();
         drawSignals();
         drawDetectionIndicators(detectedCount);
