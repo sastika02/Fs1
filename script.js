@@ -269,12 +269,34 @@ document.addEventListener("DOMContentLoaded", () => {
         player.y = Math.max(halfH, Math.min(CANVAS_HEIGHT - halfH, player.y));
     }
 
-    // Mysterious forest signal system
+    // Mysterious forest signal system & destination
     const signalStatusEl = document.getElementById("signalStatus");
+    const scoreEl = document.getElementById("score");
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
     const signals = [];
     const MAX_SIGNALS = 5;
     const DETECTION_RADIUS = 90;
     const SIGNAL_COLORS = ["#64ffda", "#ffd54f", "#80d8ff", "#b388ff"];
+
+    let score = 0;
+    let isPaused = false;
+    let reachedMessageTimer = 0;
+
+    const destination = {
+        x: 680,
+        y: 340,
+        radius: 22
+    };
+
+    function randomizeDestination() {
+        destination.x = 80 + Math.random() * (CANVAS_WIDTH - 160);
+        destination.y = 300 + Math.random() * (CANVAS_HEIGHT - 350);
+    }
+
+    randomizeDestination();
 
     function spawnSignal() {
         if (signals.length >= MAX_SIGNALS) return;
@@ -348,6 +370,79 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.font = "bold 11px sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("DETECTED", signal.x, signal.y - 26);
+
+            // Guide arrow from detected signal pointing toward the destination
+            const angle = Math.atan2(destination.y - signal.y, destination.x - signal.x);
+            const arrowDist = 30;
+            const tipX = signal.x + Math.cos(angle) * (arrowDist + 10);
+            const tipY = signal.y + Math.sin(angle) * (arrowDist + 10);
+            const baseX = signal.x + Math.cos(angle) * arrowDist;
+            const baseY = signal.y + Math.sin(angle) * arrowDist;
+
+            ctx.save();
+            ctx.strokeStyle = "#ffd54f";
+            ctx.fillStyle = "#ffd54f";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(signal.x, signal.y);
+            ctx.lineTo(baseX, baseY);
+            ctx.stroke();
+
+            ctx.translate(tipX, tipY);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-8, -5);
+            ctx.lineTo(-8, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    function checkDestination() {
+        const dist = Math.hypot(destination.x - player.x, destination.y - player.y);
+
+        // Reveal destination beacon when player gets close
+        if (dist <= DETECTION_RADIUS * 1.2) {
+            const beaconGlow = ctx.createRadialGradient(
+                destination.x,
+                destination.y,
+                4,
+                destination.x,
+                destination.y,
+                destination.radius + 14
+            );
+            beaconGlow.addColorStop(0, "rgba(255, 213, 79, 0.9)");
+            beaconGlow.addColorStop(1, "rgba(255, 213, 79, 0)");
+            ctx.fillStyle = beaconGlow;
+            ctx.beginPath();
+            ctx.arc(destination.x, destination.y, destination.radius + 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#ffd54f";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(destination.x, destination.y, destination.radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Player reached the destination
+        if (dist <= destination.radius + 14) {
+            score += 100;
+            if (scoreEl) scoreEl.textContent = score;
+            reachedMessageTimer = 90;
+            signals.length = 0;
+            randomizeDestination();
+            spawnSignal();
+        }
+
+        if (reachedMessageTimer > 0) {
+            reachedMessageTimer--;
+            ctx.fillStyle = "rgba(255, 213, 79, 0.95)";
+            ctx.font = "bold 20px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Signal Destination Reached! +100", CANVAS_WIDTH / 2, 50);
         }
     }
 
@@ -393,13 +488,44 @@ document.addEventListener("DOMContentLoaded", () => {
     spawnSignal();
     setInterval(spawnSignal, 3000);
 
+    // Control buttons
+    if (startBtn) {
+        startBtn.addEventListener("click", () => {
+            isPaused = false;
+        });
+    }
+
+    if (pauseBtn) {
+        pauseBtn.addEventListener("click", () => {
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+        });
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+            score = 0;
+            if (scoreEl) scoreEl.textContent = score;
+            player.x = 455;
+            player.y = 420;
+            signals.length = 0;
+            randomizeDestination();
+            spawnSignal();
+            isPaused = false;
+            if (pauseBtn) pauseBtn.textContent = "Pause";
+        });
+    }
+
     function gameLoop() {
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         drawForestBackground();
         const detectedCount = detectSignals();
         drawSignals();
         drawDetectionIndicators(detectedCount);
-        updatePlayer();
+        checkDestination();
+        if (!isPaused) {
+            updatePlayer();
+        }
         drawPlayer();
         requestAnimationFrame(gameLoop);
     }
